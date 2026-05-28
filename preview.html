@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>First 72 Hours: Personal Data Breach Simulator</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --ink: #172033;
+      --muted: #667085;
+      --line: #d7deea;
+      --brand: #2546c7;
+      --brand-dark: #1c3494;
+      --soft: #eaf0ff;
+      --good: #147a3d;
+      --warn: #9a5b00;
+      --bad: #b42318;
+      --shadow: 0 20px 45px rgba(23,32,51,.11);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37,70,199,.16), transparent 35rem),
+        linear-gradient(135deg, #f7f9fd 0%, #edf2fb 100%);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 18px 52px; }
+    header {
+      display: flex; justify-content: space-between; gap: 16px; align-items: center;
+      margin-bottom: 22px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 12px; font-weight: 800;
+      letter-spacing: -.03em;
+    }
+    .mark {
+      width: 42px; height: 42px; border-radius: 14px; background: var(--brand);
+      color: white; display: grid; place-items: center; box-shadow: var(--shadow);
+      font-weight: 900;
+    }
+    .timer {
+      border: 1px solid var(--line); background: rgba(255,255,255,.8);
+      border-radius: 999px; padding: 10px 14px; font-weight: 750; color: var(--brand-dark);
+    }
+    main.card {
+      background: rgba(255,255,255,.94);
+      border: 1px solid rgba(215,222,234,.9);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .hero { padding: 34px; display: grid; grid-template-columns: 1.25fr .75fr; gap: 26px; }
+    h1 { font-size: clamp(2rem, 5vw, 4.2rem); line-height: .95; margin: 0 0 16px; letter-spacing: -.06em; }
+    h2 { font-size: clamp(1.4rem, 3vw, 2.1rem); margin: 0 0 12px; letter-spacing: -.035em; }
+    h3 { margin: 0 0 10px; font-size: 1.08rem; }
+    p { line-height: 1.55; color: #344054; }
+    .lead { font-size: 1.08rem; margin: 0 0 18px; }
+    .panel {
+      background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 20px;
+    }
+    .blue-panel { background: var(--soft); border-color: #cad6ff; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border: none; border-radius: 14px; padding: 13px 17px; font-weight: 800;
+      cursor: pointer; font-size: 1rem; transition: .15s ease;
+      background: var(--brand); color: white;
+    }
+    .btn:hover { transform: translateY(-1px); background: var(--brand-dark); }
+    .btn.secondary { background: white; color: var(--ink); border: 1px solid var(--line); }
+    .btn.secondary:hover { background: #f8fafc; }
+    .btn.danger { background: var(--bad); }
+    .grid { display: grid; gap: 16px; }
+    .scenario-grid { grid-template-columns: repeat(5, minmax(150px, 1fr)); margin-top: 18px; }
+    .scenario {
+      border: 1px solid var(--line); background: white; border-radius: 20px; padding: 16px;
+      cursor: pointer; min-height: 170px; display: flex; flex-direction: column; justify-content: space-between;
+      transition: .15s ease;
+    }
+    .scenario:hover { transform: translateY(-2px); border-color: #9aacff; box-shadow: 0 12px 30px rgba(37,70,199,.12); }
+    .tag { display: inline-block; border-radius: 999px; background: #eef2ff; color: var(--brand-dark); padding: 5px 9px; font-weight: 750; font-size: .78rem; }
+    .small { color: var(--muted); font-size: .9rem; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .play { padding: 28px 34px 34px; }
+    .statusbar {
+      display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center;
+      padding: 18px 34px; background: #fbfcff; border-bottom: 1px solid var(--line);
+    }
+    .phase { font-weight: 900; color: var(--brand-dark); }
+    .progress {
+      height: 9px; background: #e8edf7; border-radius: 99px; overflow: hidden; margin-top: 8px;
+    }
+    .progress span { display: block; height: 100%; width: 0%; background: var(--brand); transition: width .25s; }
+    .situation { font-size: 1.02rem; }
+    .options { display: grid; gap: 12px; margin-top: 20px; }
+    .option {
+      width: 100%; text-align: left; border: 1px solid var(--line); background: white;
+      border-radius: 16px; padding: 16px; cursor: pointer; color: var(--ink);
+      font-size: 1rem; transition: .12s ease;
+    }
+    .option:hover { border-color: #8fa2ff; background: #fbfcff; }
+    .feedback {
+      margin-top: 18px; border-radius: 16px; border: 1px solid var(--line); padding: 16px;
+      background: #fbfcff;
+    }
+    .feedback.right { border-color: rgba(20,122,61,.35); background: #ecfdf3; }
+    .feedback.partial { border-color: rgba(154,91,0,.35); background: #fffaeb; }
+    .feedback.wrong { border-color: rgba(180,35,24,.35); background: #fef3f2; }
+    .formrow { margin: 16px 0; }
+    label { display: block; font-weight: 800; margin-bottom: 8px; }
+    select, textarea, input[type="text"] {
+      width: 100%; border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+      font: inherit; background: white; color: var(--ink);
+    }
+    textarea { min-height: 88px; resize: vertical; }
+    .checks { display: grid; grid-template-columns: repeat(2, minmax(180px,1fr)); gap: 8px; }
+    .check { display: flex; gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+    .score {
+      font-size: clamp(2.5rem, 7vw, 5rem); font-weight: 950; letter-spacing: -.08em; margin: 0;
+    }
+    .breakdown { grid-template-columns: repeat(4, 1fr); }
+    .bar { height: 8px; background: #edf1f7; border-radius: 99px; overflow: hidden; margin: 10px 0; }
+    .bar span { display: block; height: 100%; background: var(--brand); }
+    .timeline { display: grid; gap: 10px; }
+    .decision-card { border: 1px solid var(--line); border-radius: 16px; padding: 14px; background: white; }
+    .verdict { font-weight: 900; }
+    .verdict.right { color: var(--good); }
+    .verdict.partial { color: var(--warn); }
+    .verdict.wrong { color: var(--bad); }
+    .admin-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    .admin-table th, .admin-table td { border-bottom: 1px solid var(--line); padding: 10px; text-align: left; vertical-align: top; }
+    .toggle {
+      display: flex; align-items: center; gap: 10px; margin-top: 18px;
+      color: #344054;
+    }
+    .footer-note { padding: 18px 34px; border-top: 1px solid var(--line); background: #fbfcff; color: var(--muted); }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding: 24px; }
+      .scenario-grid, .breakdown { grid-template-columns: 1fr 1fr; }
+      .checks { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .scenario-grid, .breakdown { grid-template-columns: 1fr; }
+      header { flex-direction: column; align-items: flex-start; }
+      .play, .statusbar, .footer-note { padding-left: 20px; padding-right: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand"><div class="mark">72</div><div>First 72 Hours<br><span class="small">UK personal data breach rehearsal</span></div></div>
+      <div class="timer" id="topTimer">No scenario running</div>
+    </header>
+
+    <main class="card">
+      <section id="landing" class="screen active">
+        <div class="hero">
+          <div>
+            <span class="tag">Behavioural rehearsal, not a quiz</span>
+            <h1>Practise the first decisions after a breach.</h1>
+            <p class="lead">You are an ordinary member of staff in a UK organisation. You are not the DPO, IT, or senior management. Your job is to recognise what is happening, avoid making it worse, and get the right person involved fast.</p>
+            <p>Under UK GDPR Article 33, a notifiable personal data breach must be reported to the ICO without undue delay and, where feasible, within 72 hours of organisational awareness. Your first few minutes matter because they shape the record, the containment, and the response.</p>
+            <label class="toggle"><input id="telemetryToggle" type="checkbox"> Store completion summaries on this device only</label>
+          </div>
+          <div class="panel blue-panel">
+            <h2>What you will practise</h2>
+            <p>Five workplace scenarios. Each one tests three common pressure failures: freezing, panic action, and hiding the issue because of blame.</p>
+            <p class="small">No personal data is captured. Optional telemetry is localStorage only. Add <strong>#admin</strong> to the URL to view or clear local summaries.</p>
+          </div>
+        </div>
+        <div class="play">
+          <h2>Choose a scenario</h2>
+          <div id="scenarioGrid" class="scenario-grid grid"></div>
+        </div>
+      </section>
+
+      <section id="admin" class="screen">
+        <div class="play">
+          <h1>Local completion summaries</h1>
+          <p>These records are stored only in this browser's localStorage. They are not transmitted.</p>
+          <div id="adminContent"></div>
+          <p><button class="btn danger" id="clearTelemetry">Clear telemetry</button> <button class="btn secondary" id="backFromAdmin">Back</button></p>
+        </div>
+      </section>
+
+      <section id="playing" class="screen">
+        <div class="statusbar">
+          <div>
+            <div class="phase" id="phaseLabel"></div>
+            <div class="progress"><span id="progressBar"></span></div>
+          </div>
+          <div class="timer" id="gameTimer"></div>
+        </div>
+        <div class="play">
+          <div id="playContent"></div>
+        </div>
+      </section>
+
+      <section id="debrief" class="screen">
+        <div class="play" id="debriefContent"></div>
+      </section>
+
+      <div class="footer-note">This simulator is a training aid. It does not replace your organisation's breach policy, DPO instructions, or legal advice.</div>
+    </main>
+  </div>
+
+<script>
+const sources = {
+  art33: "UK GDPR Article 33 / ICO breach guidance",
+  art34: "UK GDPR Article 34",
+  recital85: "UK GDPR Recital 85 rights-and-freedoms test",
+  dpa: "Data Protection Act 2018 / UK GDPR framework",
+  behaviour: "Behavioural rehearsal: stress, urgency bias and blame-culture risk",
+  policy: "Internal breach escalation policy",
+  evidence: "Incident response evidence preservation practice"
+};
+
+const scenarios = [
+  {
+    id:"personal",
+    title:"Misdirected customer file",
+    data:"Personal data",
+    trigger:"Misdirected information",
+    time:"09:18 Monday",
+    opening:"You work in customer operations. A supplier replies to an email saying, “I think this spreadsheet is not for us.” You open the sent attachment and realise it contains 74 customers' names, postal addresses, email addresses and phone numbers.",
+    affected:"customers",
+    record:"51-500",
+    type:"personal",
+    timeline:"Sent at 09:05 Monday; discovered at 09:18 Monday when the supplier replied.",
+    containment:"Stopped further replies, preserved the email trail, asked the unintended recipient not to forward or delete until DPO instruction, escalated to DPO."
+  },
+  {
+    id:"special",
+    title:"Lost HR laptop",
+    data:"Special category data",
+    trigger:"Lost or stolen device",
+    time:"17:42 Friday",
+    opening:"You work in HR. A colleague calls from a train station and says their work laptop has gone missing. They had been updating sickness absence notes that include health conditions and occupational health adjustments for employees.",
+    affected:"employees",
+    record:"11-50",
+    type:"special category",
+    timeline:"Device last seen around 17:15 Friday; discovered missing at 17:42 Friday.",
+    containment:"Recorded the facts, told the colleague not to message screenshots, escalated to DPO and IT for remote lock/wipe assessment."
+  },
+  {
+    id:"financial",
+    title:"Supplier portal fraud attempt",
+    data:"Financial data",
+    trigger:"Credential compromise",
+    time:"11:06 Wednesday",
+    opening:"You work in finance. A supplier phones to ask why your organisation changed payment details in the portal. You check and see a login from an unfamiliar location and a bank account change awaiting approval.",
+    affected:"suppliers / other third parties",
+    record:"2-10",
+    type:"financial",
+    timeline:"Suspicious login at 10:48 Wednesday; fraud attempt discovered at 11:06 Wednesday.",
+    containment:"Paused payment approval, preserved logs/screenshots without altering records, escalated to DPO and finance security contact."
+  },
+  {
+    id:"commercial",
+    title:"Departing contractor copying tender files",
+    data:"Commercially sensitive information",
+    trigger:"Observed insider behaviour",
+    time:"15:31 Thursday",
+    opening:"You work in operations. A contractor whose last day is tomorrow is seen copying pricing spreadsheets and tender drafts to a personal USB drive. Some files include named customer contacts and negotiation notes.",
+    affected:"customers / suppliers",
+    record:"11-50",
+    type:"commercial",
+    timeline:"Copying observed at 15:31 Thursday; unclear when earlier copying began.",
+    containment:"Did not confront alone, noted facts, preserved observations, escalated to DPO/line manager for controlled containment."
+  },
+  {
+    id:"legal",
+    title:"Privileged papers on shared printer",
+    data:"Legally restricted material",
+    trigger:"Found unattended on printer",
+    time:"08:12 Tuesday",
+    opening:"You arrive early and find a bundle on the shared printer labelled “Legal privileged — settlement strategy”. It includes a named employee, a client contract dispute, and NDA-bound correspondence.",
+    affected:"employees / customers / other third parties",
+    record:"2-10",
+    type:"legally restricted",
+    timeline:"Found unattended at 08:12 Tuesday; print time on header appears 07:58 Tuesday.",
+    containment:"Covered and secured the bundle, did not read further than needed, recorded where found, escalated to DPO/Legal."
+  }
+];
+
+const decisionTemplates = [
+  { phase:"Recognition", prompt:"What have you just seen?", options:[
+    ["A possible personal data breach that needs urgent internal handling.", "right", 0, 6, "Correct. You identify a possible breach without deciding the legal outcome yourself.", "art33"],
+    ["Probably just an admin mistake, so I will deal with it quietly.", "wrong", -3, 25, "This risks delay and concealment; awareness starts when there is reasonable certainty personal data may be compromised.", "art33"],
+    ["A cyber incident only IT needs to understand.", "partial", -1, 12, "IT may help, but the issue is also a data-protection incident requiring DPO awareness.", "policy"]
+  ]},
+  { phase:"Recognition", prompt:"What should your immediate mindset be?", options:[
+    ["Record facts, reduce harm, and escalate promptly.", "right", 0, 5, "Good. This balances speed with accuracy and avoids panic action.", "behaviour"],
+    ["Find out who caused it before telling anyone.", "wrong", -3, 22, "Blame-seeking delays reporting and can make staff conceal evidence.", "behaviour"],
+    ["Tell yourself to wait until you are certain every detail is known.", "wrong", -2, 40, "Full certainty is not required before internal escalation; details can be supplied in phases.", "art33"]
+  ]},
+  { phase:"Containment", prompt:"What is the safest first containment step?", options:[
+    ["Stop further spread and preserve the evidence trail.", "right", 0, 8, "Correct. Containment should reduce exposure without destroying records needed for assessment.", "evidence"],
+    ["Delete the message/file/device record so nobody else can see it.", "wrong", -9, 8, "Deleting evidence can worsen the incident response and remove facts the DPO needs.", "evidence"],
+    ["Copy everything to a personal drive so you can work on it later.", "wrong", -8, 10, "Taking data home or onto personal storage creates a further uncontrolled disclosure.", "policy"],
+    ["Carry on with normal work and check later.", "wrong", -4, 55, "Delay increases the risk of spread and weakens the response timeline.", "behaviour"]
+  ]},
+  { phase:"Containment", prompt:"Someone nearby asks, “What is going on?” What do you do?", options:[
+    ["Share only need-to-know facts and say it is being escalated.", "right", 0, 4, "Correct. Keep the circle small and controlled.", "policy"],
+    ["Forward the material to a colleague for a second opinion.", "wrong", -5, 7, "This creates another disclosure and increases the number of people exposed.", "policy"],
+    ["Post a warning in the team chat with details so everyone knows.", "wrong", -7, 5, "Publicising details internally can spread the breach and prejudice assessment.", "policy"],
+    ["Say nothing and hope no one notices.", "wrong", -3, 35, "Going quiet is exactly the avoidance behaviour the simulator is designed to prevent.", "behaviour"]
+  ]},
+  { phase:"Channel", prompt:"Who do you tell first?", channel:true, options:[
+    ["The Data Protection Officer or named privacy contact.", "right", 0, 5, "Correct. The DPO/privacy contact is the right first channel for assessment and regulatory handling.", "policy", "DPO"],
+    ["Your line manager, because the DPO is not immediately reachable.", "partial", 0, 12, "Acceptable fallback if the DPO route is not available, but it should still reach the DPO quickly.", "policy", "Line manager"],
+    ["IT only, because breaches are technical.", "wrong", 0, 18, "IT can help contain, but IT-only escalation misses the data-protection decision route.", "art33", "Wrong contact"],
+    ["Wait until the end of the day to avoid overreacting.", "wrong", -3, 180, "Waiting burns the 72-hour window and increases organisational risk.", "art33", "Waited"]
+  ]},
+  { phase:"Channel", prompt:"The first person you contact asks for details. What do you send?", options:[
+    ["A concise factual summary: what, when discovered, data type, people affected, action taken.", "right", 0, 10, "Good. These are the facts needed for the breach log and initial assessment.", "art33"],
+    ["Every file copied into a new email thread.", "wrong", -4, 12, "Do not spread the underlying data unnecessarily; summarise and follow secure instructions.", "policy"],
+    ["A vague message: “Something bad happened, call me sometime.”", "partial", -1, 20, "You escalated, but vague reporting slows triage.", "behaviour"]
+  ]},
+  { phase:"External communications", prompt:"A customer, supplier or colleague presses you for an explanation. What do you do?", options:[
+    ["Say it is being handled internally and direct them to the official contact route.", "right", 0, 8, "Correct. External communication should be coordinated after assessment.", "policy"],
+    ["Apologise publicly and explain exactly whose data was involved.", "wrong", -8, 10, "Premature disclosure may worsen harm and expose more personal data.", "art34"],
+    ["Promise that nobody is at risk.", "wrong", -3, 4, "You cannot make risk assurances before the DPO assessment.", "recital85"]
+  ]},
+  { phase:"External communications", prompt:"A manager says, “Can we just tell affected people now so it looks transparent?”", options:[
+    ["Explain that the DPO must assess risk and whether Article 34 notification is required.", "right", 0, 9, "Correct. Individuals are notified when the breach is likely to result in high risk, using clear and coordinated information.", "art34"],
+    ["Agree and send a quick email immediately.", "wrong", -7, 15, "Panic notification can be inaccurate and may miss protective steps.", "art34"],
+    ["Refuse to discuss it with anyone ever.", "partial", -1, 12, "Confidentiality matters, but the correct response is controlled escalation, not stonewalling.", "policy"]
+  ]},
+  { phase:"External communications", prompt:"You are worried you will be blamed. What is the best action?", options:[
+    ["Report honestly and stick to facts, even if you made a mistake.", "right", 0, 6, "Correct. A no-blame reporting culture helps the organisation act inside the 72-hour window.", "behaviour"],
+    ["Alter your notes so your part is less visible.", "wrong", -8, 10, "Changing records damages evidence and undermines the response.", "evidence"],
+    ["Ask a trusted colleague whether you should report it.", "wrong", -2, 20, "Seeking reassurance can become delay; use the formal channel.", "behaviour"]
+  ]}
+];
+
+let state = {};
+
+function $(id){ return document.getElementById(id); }
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $(id).classList.add('active'); }
+
+function scenarioDecisions(s) {
+  return decisionTemplates.map((d, i) => ({
+    ...d,
+    prompt: personalise(d.prompt, s),
+    options: d.options.map(o => ({
+      text: personalise(o[0], s),
+      verdict: o[1],
+      hygiene: o[2],
+      time: o[3],
+      explanation: personalise(o[4], s),
+      source: sources[o[5]],
+      channelValue: o[6] || null
+    }))
+  }));
+}
+
+function personalise(text, s) {
+  return text
+    .replace("customer, supplier or colleague", s.affected.includes("employees") ? "employee, colleague or manager" : "customer, supplier or colleague")
+    .replace("data type", s.type);
+}
+
+function init() {
+  const consent = localStorage.getItem('breachSimTelemetryConsent') === 'true';
+  $('telemetryToggle').checked = consent;
+  $('telemetryToggle').addEventListener('change', e => localStorage.setItem('breachSimTelemetryConsent', e.target.checked ? 'true' : 'false'));
+
+  $('scenarioGrid').innerHTML = scenarios.map(s => `
+    <button class="scenario" data-id="${s.id}">
+      <div><span class="tag">${s.data}</span><h3>${s.title}</h3><p class="small">${s.trigger}</p></div>
+      <strong>Start →</strong>
+    </button>`).join('');
+  document.querySelectorAll('.scenario').forEach(btn => btn.addEventListener('click', () => start(btn.dataset.id)));
+
+  $('clearTelemetry').addEventListener('click', () => {
+    localStorage.removeItem('breachSimSessions');
+    renderAdmin();
+  });
+  $('backFromAdmin').addEventListener('click', () => { history.replaceState(null, '', location.pathname); show('landing'); });
+  if (location.hash === '#admin') renderAdmin(); else show('landing');
+}
+
+function start(id) {
+  const scenario = scenarios.find(s => s.id === id);
+  state = {
+    scenario,
+    decisions: scenarioDecisions(scenario),
+    index: 0,
+    minutes: 0,
+    hygiene: 25,
+    channel: null,
+    channelMinutes: null,
+    log: [],
+    form: {},
+    formStep: 0
+  };
+  show('playing');
+  renderDecision();
+}
+
+function renderDecision() {
+  const d = state.decisions[state.index];
+  $('phaseLabel').textContent = `${state.scenario.title} · Phase ${phaseNumber(d.phase)}: ${d.phase}`;
+  $('progressBar').style.width = `${Math.round((state.index / (state.decisions.length + 3)) * 100)}%`;
+  updateTimers();
+
+  $('playContent').innerHTML = `
+    <div class="panel blue-panel">
+      <h2>${state.scenario.time}</h2>
+      <p class="situation">${state.index === 0 ? state.scenario.opening : d.prompt}</p>
+    </div>
+    ${state.index === 0 ? `<h2 style="margin-top:22px">${d.prompt}</h2>` : ""}
+    <div class="options">
+      ${d.options.map((o, i) => `<button class="option" data-choice="${i}">${o.text}</button>`).join('')}
+    </div>
+    <div id="feedback"></div>
+  `;
+  document.querySelectorAll('.option').forEach(btn => btn.addEventListener('click', () => choose(Number(btn.dataset.choice))));
+}
+
+function choose(choiceIndex) {
+  const d = state.decisions[state.index];
+  const o = d.options[choiceIndex];
+  state.minutes += o.time;
+  state.hygiene = Math.max(0, Math.min(25, state.hygiene + o.hygiene));
+  if (d.channel) {
+    state.channel = o.channelValue || "Wrong contact";
+    state.channelMinutes = state.minutes;
+  }
+  state.log.push({ phase:d.phase, prompt:d.prompt, choice:o.text, verdict:o.verdict, explanation:o.explanation, source:o.source, minutes:o.time });
+  updateTimers();
+
+  const fb = $('feedback');
+  fb.innerHTML = `
+    <div class="feedback ${o.verdict}">
+      <p><strong class="verdict ${o.verdict}">${o.verdict.toUpperCase()}</strong> · ${o.explanation}</p>
+      <p class="small">Source: ${o.source}. Time used: +${o.time} minutes.</p>
+      <button class="btn" id="continueBtn">Continue</button>
+    </div>`;
+  document.querySelectorAll('.option').forEach(b => b.disabled = true);
+  $('continueBtn').addEventListener('click', () => {
+    state.index++;
+    if (state.index < state.decisions.length) renderDecision();
+    else renderForm();
+  });
+}
+
+function renderForm() {
+  show('playing');
+  $('phaseLabel').textContent = `${state.scenario.title} · Phase 5: Form-fill`;
+  $('progressBar').style.width = `${Math.round(((state.decisions.length + state.formStep) / (state.decisions.length + 3)) * 100)}%`;
+  updateTimers();
+  const step = state.formStep;
+  let html = `<h2>DPO intake form</h2><p>Complete this from what you know. “Don't know — flagged for DPO” is a valid answer because guessing is worse than being clear.</p>`;
+
+  if (step === 0) {
+    html += `
+      <div class="formrow"><label>1. Categories of affected individuals</label>${checks('affected', ['Customers','Employees','Suppliers','Other third parties',"Don't know — flagged for DPO"])}</div>
+      <div class="formrow"><label>2. Approximate record count</label>
+        <select id="record"><option value="">Choose one</option><option>1</option><option>2-10</option><option>11-50</option><option>51-500</option><option>500+</option><option>Don't know — flagged for DPO</option></select>
+      </div>`;
+  } else if (step === 1) {
+    html += `
+      <div class="formrow"><label>3. Types of data</label>${checks('types', ['Personal','Special category','Financial','Commercial','Legally restricted',"Don't know — flagged for DPO"])}</div>
+      <div class="formrow"><label>4. Timeline: when it happened and when it was discovered</label>
+        <textarea id="timeline" placeholder="Example: Sent at 09:05; discovered at 09:18."></textarea>
+      </div>`;
+  } else {
+    html += `
+      <div class="formrow"><label>5. Containment actions already taken</label>
+        <textarea id="containment" placeholder="Example: Stopped further spread, preserved evidence, escalated to DPO."></textarea>
+      </div>
+      <div class="panel blue-panel"><h3>Before you submit</h3><p>This is not about looking perfect. It is about giving the DPO enough facts to make a timely, lawful assessment.</p></div>`;
+  }
+  html += `<p><button class="btn" id="formNext">${step === 2 ? 'Submit form' : 'Next'}</button></p>`;
+  $('playContent').innerHTML = html;
+  restoreFormFields(step);
+  $('formNext').addEventListener('click', saveFormStep);
+}
+
+function checks(name, vals) {
+  return `<div class="checks">${vals.map(v => `<label class="check"><input type="checkbox" name="${name}" value="${v}"> ${v}</label>`).join('')}</div>`;
+}
+
+function restoreFormFields(step) {
+  if (step === 0) {
+    restoreChecks('affected');
+    if (state.form.record) $('record').value = state.form.record;
+  }
+  if (step === 1) {
+    restoreChecks('types');
+    if (state.form.timeline) $('timeline').value = state.form.timeline;
+  }
+  if (step === 2 && state.form.containment) $('containment').value = state.form.containment;
+}
+
+function restoreChecks(name) {
+  const chosen = state.form[name] || [];
+  document.querySelectorAll(`input[name="${name}"]`).forEach(c => c.checked = chosen.includes(c.value));
+}
+
+function saveFormStep() {
+  const step = state.formStep;
+  if (step === 0) {
+    state.form.affected = values('affected');
+    state.form.record = $('record').value;
+  } else if (step === 1) {
+    state.form.types = values('types');
+    state.form.timeline = $('timeline').value.trim();
+  } else {
+    state.form.containment = $('containment').value.trim();
+  }
+  if (state.formStep < 2) { state.formStep++; renderForm(); }
+  else finish();
+}
+
+function values(name) { return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(c => c.value); }
+
+function finish() {
+  const scores = calculateScores();
+  const total = scores.speed + scores.channel + scores.info + scores.hygiene;
+  const band = total >= 85 ? "Strong rehearsal" : total >= 70 ? "Good, with fixable gaps" : total >= 50 ? "Needs practice" : "High-risk response pattern";
+  saveTelemetry(total, band, scores);
+  show('debrief');
+  $('debriefContent').innerHTML = `
+    <span class="tag">${state.scenario.data}</span>
+    <h1>Debrief</h1>
+    <p class="score">${total}/100</p>
+    <h2>${band}</h2>
+    <div class="grid breakdown">
+      ${metric('Speed', scores.speed, speedExplain())}
+      ${metric('Right Channel', scores.channel, channelExplain())}
+      ${metric('Information Completeness', scores.info, 'Five points for each populated intake field, including valid “Don’t know” flags.')}
+      ${metric('Containment Hygiene', scores.hygiene, 'Starts at 25 and falls when choices worsen spread, destroy evidence, or communicate too early.')}
+    </div>
+    <h2 style="margin-top:28px">Your intake form</h2>
+    <div class="panel">
+      <p><strong>Affected individuals:</strong> ${safeList(state.form.affected)}</p>
+      <p><strong>Approximate record count:</strong> ${esc(state.form.record || 'Blank')}</p>
+      <p><strong>Types of data:</strong> ${safeList(state.form.types)}</p>
+      <p><strong>Timeline:</strong> ${esc(state.form.timeline || 'Blank')}</p>
+      <p><strong>Containment actions:</strong> ${esc(state.form.containment || 'Blank')}</p>
+    </div>
+    <h2 style="margin-top:28px">Decision walk-through</h2>
+    <div class="timeline">
+      ${state.log.map((l, i) => `
+        <div class="decision-card">
+          <p class="small">Decision ${i+1} · ${l.phase} · +${l.minutes} minutes</p>
+          <h3>${esc(l.prompt)}</h3>
+          <p><strong>You chose:</strong> ${esc(l.choice)}</p>
+          <p><span class="verdict ${l.verdict}">${l.verdict.toUpperCase()}</span> — ${esc(l.explanation)}</p>
+          <p class="small">Attribution: ${esc(l.source)}</p>
+        </div>`).join('')}
+    </div>
+    <h2 style="margin-top:28px">What the DPO does next</h2>
+    <div class="panel blue-panel">
+      <p>The DPO or privacy lead will validate the facts, coordinate containment with relevant teams, assess risk to people's rights and freedoms, decide whether ICO notification under Article 33 is required, and decide whether affected individuals must be told under Article 34. If details are incomplete, the organisation can continue investigating and provide information in phases without undue delay.</p>
+    </div>
+    <div class="panel" style="margin-top:18px"><p><strong>In this organisation, the person who reports a breach has done the right thing — regardless of how it began, who caused it, or what their debrief score shows.</strong></p></div>
+    <p><button class="btn" onclick="show('landing'); $('topTimer').textContent='No scenario running';">Try another scenario</button></p>
+  `;
+  $('progressBar').style.width = '100%';
+  updateTimers();
+}
+
+function calculateScores() {
+  const speedMinutes = state.channelMinutes ?? 240;
+  const speed = Math.max(0, Math.round(25 * (1 - Math.max(0, speedMinutes - 60) / 180)));
+  let channel = 0;
+  if (state.channel === 'DPO') channel = 25;
+  else if (state.channel === 'Line manager') channel = 15;
+  const infoFields = [
+    state.form.affected && state.form.affected.length,
+    state.form.record,
+    state.form.types && state.form.types.length,
+    state.form.timeline,
+    state.form.containment
+  ];
+  const info = infoFields.reduce((sum, v) => sum + (v ? 5 : 0), 0);
+  return { speed, channel, info, hygiene: state.hygiene };
+}
+
+function metric(title, score, text) {
+  return `<div class="panel"><h3>${title}</h3><p style="font-size:1.8rem;font-weight:900;margin:0">${score}/25</p><div class="bar"><span style="width:${score*4}%"></span></div><p class="small">${text}</p></div>`;
+}
+
+function phaseNumber(phase) {
+  return {Recognition:1, Containment:2, Channel:3, "External communications":4}[phase] || 5;
+}
+
+function speedExplain() {
+  const m = state.channelMinutes ?? state.minutes;
+  if (m <= 60) return `You reached the channel decision in ${m} minutes, inside the full-mark window.`;
+  if (m < 240) return `You reached the channel decision in ${m} minutes; delay reduced the score.`;
+  return `The channel decision took about four hours or more, leaving too much of the 72-hour window unused.`;
+}
+
+function channelExplain() {
+  if (state.channel === 'DPO') return "You used the correct first channel: the DPO or privacy contact.";
+  if (state.channel === 'Line manager') return "You used a reasonable fallback, but the DPO still needs rapid escalation.";
+  return "The selected route risks missing the formal data-protection assessment.";
+}
+
+function updateTimers() {
+  const txt = state.scenario ? `Simulated time: ${Math.floor(state.minutes/60)}h ${state.minutes%60}m` : 'No scenario running';
+  $('topTimer').textContent = txt;
+  if ($('gameTimer')) $('gameTimer').textContent = txt;
+}
+
+function safeList(v) { return v && v.length ? v.map(esc).join(', ') : 'Blank'; }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c])); }
+
+function saveTelemetry(total, band, scores) {
+  if (localStorage.getItem('breachSimTelemetryConsent') !== 'true') return;
+  const sessions = JSON.parse(localStorage.getItem('breachSimSessions') || '[]');
+  sessions.push({
+    completedAt: new Date().toISOString(),
+    scenario: state.scenario.title,
+    total,
+    band,
+    scores,
+    minutes: state.minutes
+  });
+  localStorage.setItem('breachSimSessions', JSON.stringify(sessions.slice(-100)));
+}
+
+function renderAdmin() {
+  show('admin');
+  const sessions = JSON.parse(localStorage.getItem('breachSimSessions') || '[]');
+  if (!sessions.length) {
+    $('adminContent').innerHTML = '<div class="panel"><p>No local summaries stored.</p></div>';
+    return;
+  }
+  $('adminContent').innerHTML = `
+    <div class="panel">
+      <table class="admin-table">
+        <thead><tr><th>Completed</th><th>Scenario</th><th>Total</th><th>Band</th><th>Breakdown</th><th>Time</th></tr></thead>
+        <tbody>
+          ${sessions.map(s => `<tr>
+            <td>${esc(new Date(s.completedAt).toLocaleString('en-GB'))}</td>
+            <td>${esc(s.scenario)}</td>
+            <td>${s.total}/100</td>
+            <td>${esc(s.band)}</td>
+            <td>Speed ${s.scores.speed}, Channel ${s.scores.channel}, Info ${s.scores.info}, Hygiene ${s.scores.hygiene}</td>
+            <td>${Math.floor(s.minutes/60)}h ${s.minutes%60}m</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+window.addEventListener('hashchange', () => { if (location.hash === '#admin') renderAdmin(); });
+init();
+</script>
+</body>
+</html>
